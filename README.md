@@ -1,0 +1,47 @@
+# ShopCite
+
+AI Search & Agent Readiness Fix Pack for Shopify and E-Commerce stores.
+
+Paste any product URL (or raw product copy) to get an AI Search Readiness score (0–100), a Before/After AI recommendation preview, and ready-to-paste files:
+- `llms.txt` — machine-readable store & product summary for AI crawlers and shopping agents
+- `Product` + `FAQPage` JSON-LD schema — ready to paste into a Shopify product template
+- AI-ready product copy & 4 FAQ pairs
+- Personalized 2-sentence outreach pitch (DM + email) for direct store sales
+- Public JSON API + MCP manifest (`/.well-known/mcp.json`) for AI agents
+
+## Run Locally
+
+Requires Node.js 18+ (zero external npm dependencies).
+
+```bash
+npm start
+# Open http://localhost:3000
+```
+
+## API & AI Agent Endpoints
+
+- `GET /api/health` — health check
+- `GET /api/demos` — list built-in example stores
+- `GET /api/audit?url=https://yourstore.com/products/item` — single-URL audit returning JSON
+- `POST /api/scan` — accepts `{ "url": "..." }`, `{ "mode": "demo", "demoId": "sola-skincare" }`, or `{ "mode": "paste", "storeName": "...", "productTitle": "...", "price": "...", "description": "..." }`
+- `GET /.well-known/mcp.json` — MCP-style tool manifest for agent discovery
+
+## Connecting Global Payments ($19 One-Time)
+
+If you are based in Pakistan (where direct Stripe isn't natively supported), use a **Merchant of Record**:
+1. Create a **$19 one-time** product on **Lemon Squeezy**, **Polar.sh**, or **Gumroad**.
+2. Set the post-purchase redirect URL to `https://your-domain.com/?unlock=success`.
+3. Paste your checkout link into `CHECKOUT_URL` at the top of `public/app.js`.
+
+## Free-Tier Deployment
+
+Deploy in minutes on any free Node.js host:
+- **Render** or **Railway**: connect this repo, build command blank, start command `npm start`.
+- **Custom domain** (optional): ~$10–12/year on Namecheap or Cloudflare Registrar.
+
+## 30-Day Launch Checklist
+
+- **Days 1–3:** Deploy live, connect your `$19` checkout link, verify on 3 real Shopify stores.
+- **Days 4–14:** Run ShopCite on **20 Shopify stores/day**. Copy the generated **Outreach Pitch** tab (it auto-inserts each store's exact score and biggest missing signal) and send personalized DMs/emails.
+- **Days 15–21:** Post 3 short before/after screenshots on X, LinkedIn, and e-commerce subreddits showing how a store goes from ~30/100 to 90+/100.
+- **Days 22–30:** Submit `/.well-known/mcp.json` and your live URL to AI tool and MCP directories. Offer Shopify agencies a multi-store pack ($79–$99).

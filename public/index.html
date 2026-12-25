@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShopCite — AI Search Fix Pack for Shopify &amp; E-Commerce Stores</title>
+    <meta
+      name="description"
+      content="Paste any Shopify or e-commerce product URL to see why ChatGPT, Perplexity, and Google AI miss it—and get the copy-paste llms.txt, JSON-LD schema, and FAQ fix pack in 60 seconds."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="brand" id="brand-link">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>ShopCite</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a>
+          <a href="#agent-api">AI Agent API</a>
+          <a href="#pricing">Pricing</a>
+        </nav>
+        <a href="#scanner" class="btn btn-dark btn-sm" id="header-scan-btn">Run Free Scan</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero & Scanner -->
+      <section class="hero" id="scanner">
+        <div class="container">
+          <h1>Get your store recommended by AI search in 60 seconds.</h1>
+          <p class="hero-sub">
+            No dashboard to learn. No $99/month subscription. Paste a Shopify product URL and get
+            the exact <strong>llms.txt</strong>, <strong>JSON-LD schema</strong>, and
+            <strong>FAQ fix pack</strong> that ChatGPT, Perplexity, and AI agents actually cite.
+          </p>
+
+          <div class="scanner-card">
+            <div class="mode-tabs" role="tablist" aria-label="Input method">
+              <button
+                type="button"
+                class="mode-tab active"
+                id="tab-url"
+                role="tab"
+                aria-selected="true"
+                data-mode="url"
+              >
+                Scan Store URL
+              </button>
+              <button
+                type="button"
+                class="mode-tab"
+                id="tab-paste"
+                role="tab"
+                aria-selected="false"
+                data-mode="paste"
+              >
+                Paste Product Copy
+              </button>
+            </div>
+
+            <!-- URL Form -->
+            <form id="url-scan-form" class="url-form">
+              <input
+                type="text"
+                id="url-input"
+                class="input"
+                placeholder="https://yourstore.com/products/best-seller"
+                aria-label="Store or product URL"
+                required
+              />
+              <button type="submit" id="scan-submit-btn" class="btn btn-primary">
+                Scan Free
+              </button>
+            </form>
+
+            <!-- Paste Form -->
+            <form id="paste-scan-form" class="hidden">
+              <div class="paste-grid">
+                <div class="field">
+                  <label for="paste-store">Store name</label>
+                  <input
+                    type="text"
+                    id="paste-store"
+                    class="input"
+                    placeholder="e.g. Sola Botanics"
+                  />
+                </div>
+                <div class="field">
+                  <label for="paste-title">Product title</label>
+                  <input
+                    type="text"
+                    id="paste-title"
+                    class="input"
+                    placeholder="e.g. Vitamin C Serum"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="paste-price">Price (USD)</label>
+                  <input type="text" id="paste-price" class="input" placeholder="42.00" />
+                </div>
+              </div>
+              <div class="field" style="margin-bottom: 12px">
+                <label for="paste-description">Product description &amp; specs</label>
+                <textarea
+                  id="paste-description"
+                  class="textarea"
+                  placeholder="Paste bullet points, ingredients, dimensions, shipping, or return policy..."
+                  required
+                ></textarea>
+              </div>
+              <button type="submit" id="paste-submit-btn" class="btn btn-primary">
+                Generate Fix Pack
+              </button>
+            </form>
+
+            <div class="demo-row" id="demo-row">
+              <span>Try an example store:</span>
+              <button type="button" class="demo-chip" data-demo="sola-skincare" id="demo-sola">
+                Skincare Store
+              </button>
+              <button type="button" class="demo-chip" data-demo="roastcraft-coffee" id="demo-roast">
+                Specialty Coffee
+              </button>
+              <button type="button" class="demo-chip" data-demo="formdesk-chair" id="demo-chair">
+                Home Office
+              </button>
+            </div>
+
+            <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="hero-notes">
+            <span>Free scan, no signup required</span>
+            <span>Built for Shopify, WooCommerce &amp; DTC</span>
+            <span>Includes JSON API + MCP manifest for AI agents</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Workspace -->
+      <section class="results-section" id="results-section" aria-live="polite">
+        <div class="container">
+          <div class="results-summary">
+            <div class="score-block">
+              <div class="score-value" id="score-value">0<span>/100</span></div>
+              <div class="score-grade" id="score-grade">At Risk</div>
+            </div>
+            <div class="summary-meta">
+              <h2 id="result-product-title">Product Name</h2>
+              <p id="result-store-url">https://store.example</p>
+              <div class="projection-note" id="projection-note">
+                Estimated score after installing Fix Pack: 92/100
+              </div>
+            </div>
+            <div class="summary-cta">
+              <button type="button" class="btn btn-primary" id="unlock-cta-btn">
+                Unlock Full Fix Pack — $19
+              </button>
+              <small id="unlock-sub-note">One-time payment. Copy &amp; download all files.</small>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="compare-card">
+              <div class="compare-label before">Before Fix Pack — What AI Sees Now</div>
+              <p id="before-text"></p>
+            </div>
+            <div class="compare-card">
+              <div class="compare-label after">After Fix Pack — Citation-Ready Fact</div>
+              <p id="after-text"></p>
+            </div>
+          </div>
+
+          <div class="workspace-grid">
+            <div class="panel">
+              <h3>Readiness Breakdown</h3>
+              <div class="checks-list" id="checks-list"></div>
+            </div>
+
+            <div class="panel">
+              <h3>Generated Fix Pack</h3>
+              <div class="artifact-tabs" role="tablist" aria-label="Generated artifacts">
+                <button
+                  type="button"
+                  class="artifact-tab active"
+                  data-artifact="llmsTxt"
+                  id="artifact-llms"
+                >
+                  llms.txt
+                </button>
+                <button
+                  type="button"
+                  class="artifact-tab"
+                  data-artifact="combinedJsonLd"
+                  id="artifact-schema"
+                >
+                  Product + FAQ Schema
+                </button>
+                <button
+                  type="button"
+                  class="artifact-tab"
+                  data-artifact="aiProductCopy"
+                  id="artifact-copy"
+                >
+                  AI Product Copy
+                </button>
+                <button
+                  type="button"
+                  class="artifact-tab"
+                  data-artifact="outreachPitch"
+                  id="artifact-outreach"
+                >
+                  Outreach Pitch
+                </button>
+              </div>
+
+              <div class="artifact-toolbar">
+                <span class="artifact-caption" id="artifact-caption">
+                  Upload this file to yourstore.com/llms.txt
+                </span>
+                <div class="artifact-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="copy-artifact-btn">
+                    Copy
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="download-artifact-btn">
+                    Download File
+                  </button>
+                </div>
+              </div>
+
+              <div class="code-wrapper locked" id="code-wrapper">
+                <pre class="code-block" id="artifact-code"></pre>
+                <div class="lock-overlay" id="lock-overlay">
+                  <p>
+                    Free preview shown. Unlock the complete copy-paste Fix Pack for
+                    <strong>llms.txt</strong>, <strong>JSON-LD schema</strong>, and
+                    <strong>FAQ rewrites</strong>.
+                  </p>
+                  <button type="button" class="btn btn-primary btn-sm" id="overlay-unlock-btn">
+                    Unlock All Files — $19 One-Time
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it Works -->
+      <section class="info-section" id="how-it-works">
+        <div class="container">
+          <div class="section-heading">
+            <h2>Other tools sell dashboards. ShopCite hands you the finished fix.</h2>
+            <p>
+              Built specifically for e-commerce teams that want AI shopping assistants to cite
+              their exact products, prices, and return policies.
+            </p>
+          </div>
+          <div class="steps-grid">
+            <article class="step-card">
+              <div class="step-num">01</div>
+              <h3>Paste any product URL</h3>
+              <p>
+                ShopCite inspects your live page for <code>llms.txt</code>, Product &amp; FAQ
+                JSON-LD, clear specs, and shipping/return trust signals.
+              </p>
+            </article>
+            <article class="step-card">
+              <div class="step-num">02</div>
+              <h3>Get copy-paste assets</h3>
+              <p>
+                Instead of a 20-page PDF of warnings, we generate the exact ready-to-paste files
+                formatted for Shopify and modern storefronts.
+              </p>
+            </article>
+            <article class="step-card">
+              <div class="step-num">03</div>
+              <h3>Get cited by AI shoppers</h3>
+              <p>
+                When buyers ask ChatGPT, Perplexity, or Gemini what to buy, clean machine-readable
+                facts help your store win the recommendation.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Agent API -->
+      <section class="info-section" id="agent-api">
+        <div class="container agent-grid">
+          <div>
+            <div class="section-heading" style="margin-bottom: 12px">
+              <h2>Built for humans &amp; AI agents alike.</h2>
+              <p>
+                Legacy SEO suites lock APIs behind $300/month enterprise plans. ShopCite exposes a
+                clean JSON endpoint and MCP tool manifest from day one.
+              </p>
+            </div>
+            <ul class="agent-points">
+              <li>
+                <strong>MCP Discovery:</strong> <code>GET /.well-known/mcp.json</code>
+              </li>
+              <li>
+                <strong>One-line Audit:</strong> <code>GET /api/audit?url=https://...</code>
+              </li>
+              <li>
+                <strong>Batch &amp; Paste API:</strong> <code>POST /api/scan</code>
+              </li>
+            </ul>
+          </div>
+          <div class="code-wrapper">
+            <pre class="code-block">curl -X POST https://your-domain.com/api/scan \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://yourstore.com/products/serum"
+  }'
+
+# Returns structured JSON:
+# {
+#   "score": 44,
+#   "projectedScore": 91,
+#   "topGaps": ["llms_txt", "faq_schema"],
+#   "fixPack": { "llmsTxt": "...", "combinedJsonLd": "..." }
+# }</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section class="info-section" id="pricing">
+        <div class="container">
+          <div class="section-heading">
+            <h2>Simple one-time pricing. No subscription trap.</h2>
+            <p>Pay only when you actually want the ready-to-install files.</p>
+          </div>
+          <div class="pricing-grid">
+            <article class="price-card">
+              <div class="price-tag">Free Audit</div>
+              <div class="price-amount">$0 <span>forever</span></div>
+              <ul class="price-list">
+                <li>Live store URL or pasted product scan</li>
+                <li>AI Readiness score (0–100)</li>
+                <li>Before vs. After AI recommendation preview</li>
+                <li>Free preview of generated fixes</li>
+              </ul>
+              <a href="#scanner" class="btn btn-secondary" style="width: 100%">Run Free Scan</a>
+            </article>
+            <article class="price-card featured">
+              <div class="price-tag">Complete Fix Pack</div>
+              <div class="price-amount">$19 <span>one-time</span></div>
+              <ul class="price-list">
+                <li>Full custom <code>llms.txt</code> file download</li>
+                <li>Valid <code>Product</code> + <code>FAQPage</code> JSON-LD schema</li>
+                <li>AI-ready product description &amp; 4 FAQ pairs</li>
+                <li>Ready-to-send outreach pitch for agencies</li>
+              </ul>
+              <button
+                type="button"
+                class="btn btn-primary"
+                id="pricing-unlock-btn"
+                style="width: 100%"
+              >
+                Unlock Fix Pack — $19
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>ShopCite — AI Search Fix Pack for Shopify &amp; E-Commerce</span>
+        <span>Agent manifest: <a href="/.well-known/mcp.json">/.well-known/mcp.json</a></span>
+      </div>
+    </footer>
+
+    <!-- Checkout / Unlock Modal -->
+    <div class="modal-backdrop" id="unlock-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal">
+        <h3 id="modal-title">Unlock the Complete Fix Pack</h3>
+        <p id="modal-desc">
+          Get instant copy &amp; download access to the full <code>llms.txt</code>,
+          <code>Product + FAQPage</code> JSON-LD schema, and AI-ready copy for this store.
+        </p>
+        <div class="modal-actions">
+          <a
+            href="#checkout-placeholder"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-primary"
+            id="modal-checkout-link"
+          >
+            Continue to Checkout — $19 One-Time
+          </a>
+          <button type="button" class="btn btn-secondary" id="modal-demo-unlock-btn">
+            Demo: Preview Unlocked Files Now
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="modal-close-btn">
+            Close
+          </button>
+        </div>
+        <div class="modal-note" id="modal-config-note">
+          Connect Lemon Squeezy, Polar.sh, or Gumroad by setting <code>CHECKOUT_URL</code> in
+          <code>public/app.js</code>.
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
