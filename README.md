@@ -28,8 +28,9 @@ npm start
 
 ## Connecting Global Payments ($19 One-Time)
 
-If you are based in Pakistan (where direct Stripe isn't natively supported), use a **Merchant of Record**:
-1. Create a **$19 one-time** product on **Lemon Squeezy**, **Polar.sh**, or **Gumroad**.
+If you are based in Pakistan (where direct Stripe and Stripe Managed Payments aren't natively available), use an active **Merchant of Record**:
+1. Create a **$19 one-time** product on **Paddle**, **Polar.sh**, **Dodo Payments**, **Creem**, or **Gumroad**.
+   *(Note: Lemon Squeezy closed new sign-ups on Nov 16, 2026 and shuts down on March 31, 2027.)*
 2. Set the post-purchase redirect URL to `https://your-domain.com/?unlock=success`.
 3. Paste your checkout link into `CHECKOUT_URL` at the top of `public/app.js`.
 

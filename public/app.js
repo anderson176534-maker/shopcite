@@ -2,8 +2,8 @@
  * ShopCite Client Application
  *
  * To start accepting real USD payments globally (including from Pakistan),
- * create a $19 one-time product on Lemon Squeezy, Polar.sh, or Gumroad and
- * paste its checkout URL below:
+ * create a $19 one-time product on Paddle, Polar.sh, Dodo Payments, Creem, or
+ * Gumroad and paste its checkout URL below:
  */
 const CHECKOUT_URL = "";
 
