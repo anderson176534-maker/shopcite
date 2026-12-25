@@ -1,8 +1,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { DEMO_STORES } = require("./lib/demos");
-const { analyzeDemo, analyzePastedInput, scanLiveUrl } = require("./lib/analyzer");
+const { CORS_HEADERS, handleApiRequest } = require("./lib/routes");
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -20,10 +19,8 @@ const MIME_TYPES = {
 
 function sendJson(res, status, payload) {
   res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
+    ...CORS_HEADERS,
+    "Content-Type": "application/json; charset=utf-8"
   });
   res.end(JSON.stringify(payload, null, 2));
 }
@@ -85,124 +82,23 @@ function serveStatic(res, reqPath) {
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = reqUrl.pathname;
+  const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0].trim();
+  const origin = `${proto}://${req.headers.host || `localhost:${PORT}`}`;
 
-  if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    });
-    return res.end();
-  }
+  const apiResult = await handleApiRequest({
+    method: req.method,
+    pathname,
+    query: reqUrl.searchParams,
+    origin,
+    getBody: () => readJsonBody(req)
+  });
 
-  if (pathname === "/api/health" && req.method === "GET") {
-    return sendJson(res, 200, { ok: true, service: "shopcite", version: "1.0.0" });
-  }
-
-  if (pathname === "/.well-known/mcp.json" && req.method === "GET") {
-    const proto = (req.headers["x-forwarded-proto"] || "http").split(",")[0].trim();
-    const origin = `${proto}://${req.headers.host || `localhost:${PORT}`}`;
-    return sendJson(res, 200, {
-      schema_version: "2026-01",
-      name: "shopcite",
-      description:
-        "Audit Shopify/e-commerce product URLs for AI search readiness and generate llms.txt, Product + FAQPage JSON-LD schema, and citation-ready product copy.",
-      tools: [
-        {
-          name: "audit_store_url",
-          description: "Scan an e-commerce product URL and return an AI readiness score and generated Fix Pack.",
-          endpoint: `${origin}/api/scan`,
-          method: "POST",
-          input_schema: {
-            type: "object",
-            properties: {
-              url: { type: "string", description: "Public product or store URL to audit" }
-            },
-            required: ["url"]
-          }
-        },
-        {
-          name: "audit_pasted_product",
-          description: "Generate a Fix Pack from raw product details without fetching a live URL.",
-          endpoint: `${origin}/api/scan`,
-          method: "POST",
-          input_schema: {
-            type: "object",
-            properties: {
-              mode: { type: "string", enum: ["paste"] },
-              storeName: { type: "string" },
-              productTitle: { type: "string" },
-              price: { type: "string" },
-              description: { type: "string" }
-            },
-            required: ["mode", "productTitle"]
-          }
-        }
-      ]
-    });
-  }
-
-  if (pathname === "/api/demos" && req.method === "GET") {
-    return sendJson(
-      res,
-      200,
-      DEMO_STORES.map(({ id, label, storeName, url, productTitle }) => ({
-        id,
-        label,
-        storeName,
-        url,
-        productTitle
-      }))
-    );
-  }
-
-  if (pathname === "/api/audit" && req.method === "GET") {
-    const targetUrl = reqUrl.searchParams.get("url");
-    const demoId = reqUrl.searchParams.get("demo");
-    try {
-      if (demoId) {
-        const result = analyzeDemo(demoId);
-        if (!result) return sendJson(res, 404, { error: "Demo store not found." });
-        return sendJson(res, 200, result);
-      }
-      if (!targetUrl) {
-        return sendJson(res, 400, { error: "Provide ?url=https://... or ?demo=sola-skincare" });
-      }
-      const result = await scanLiveUrl(targetUrl);
-      return sendJson(res, 200, result);
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message || "Could not scan URL." });
+  if (apiResult) {
+    if (apiResult.status === 204) {
+      res.writeHead(204, CORS_HEADERS);
+      return res.end();
     }
-  }
-
-  if (pathname === "/api/scan" && req.method === "POST") {
-    try {
-      const body = await readJsonBody(req);
-      if (body.mode === "demo" && body.demoId) {
-        const result = analyzeDemo(body.demoId);
-        if (!result) return sendJson(res, 404, { error: "Demo store not found." });
-        return sendJson(res, 200, result);
-      }
-      if (body.mode === "paste") {
-        if (!body.productTitle && !body.description) {
-          return sendJson(res, 400, { error: "Enter a product title or description to generate a Fix Pack." });
-        }
-        const result = analyzePastedInput(body);
-        return sendJson(res, 200, result);
-      }
-      if (body.url) {
-        const result = await scanLiveUrl(body.url);
-        return sendJson(res, 200, result);
-      }
-      return sendJson(res, 400, { error: "Provide a store URL, demoId, or pasted product details." });
-    } catch (err) {
-      return sendJson(res, 400, {
-        error:
-          err.name === "AbortError"
-            ? "Scan timed out (8s). The store may be blocking automated requests — try 'Paste Product Copy' instead."
-            : err.message || "Unable to complete scan."
-      });
-    }
+    return sendJson(res, apiResult.status, apiResult.body);
   }
 
   serveStatic(res, pathname);

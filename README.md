@@ -36,8 +36,19 @@ If you are based in Pakistan (where direct Stripe and Stripe Managed Payments ar
 
 ## Free-Tier Deployment
 
-Deploy in minutes on any free Node.js host:
-- **Render** or **Railway**: connect this repo, build command blank, start command `npm start`.
+### Option 1: Netlify (Recommended — fast CDN + no sleep delay)
+This repo includes `netlify.toml` and `netlify/functions/api.js`, which serve `public/` on Netlify's CDN and run all `/api/*` + `/.well-known/mcp.json` routes as serverless functions.
+
+1. Push this repo to GitHub.
+2. In **Netlify**, click **Add new site → Import an existing project → GitHub** and select `shopcite`.
+3. Netlify reads `netlify.toml` automatically (publish directory `public`, functions directory `netlify/functions`). Click **Deploy site**.
+4. You'll get a live HTTPS URL like `https://your-site.netlify.app`.
+
+*(Note: Plain drag-and-drop only uploads static HTML/CSS/JS — use GitHub import or Netlify CLI so the `/api/*` serverless function deploys too.)*
+
+### Option 2: Render or Railway
+Connect this repo, leave build command blank, and set start command to `npm start` (`render.yaml` is included).
+
 - **Custom domain** (optional): ~$10–12/year on Namecheap or Cloudflare Registrar.
 
 ## 30-Day Launch Checklist
