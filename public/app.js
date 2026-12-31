@@ -1,11 +1,14 @@
 /**
  * ShopCite Client Application
  *
- * To start accepting real USD payments globally (including from Pakistan),
- * create a $19 one-time product on Paddle, Polar.sh, Dodo Payments, Creem, or
- * Gumroad and paste its checkout URL below:
+ * Polar.sh Checkout Setup ($19 one-time):
+ * 1. Create a $19 one-time product on https://polar.sh
+ * 2. Create a Checkout Link and set its Success URL to:
+ *    https://YOUR-SITE.netlify.app/?unlock=success
+ * 3. Paste the Checkout Link (e.g. https://buy.polar.sh/...) below:
  */
 const CHECKOUT_URL = "";
+const SESSION_KEY = "shopcite_last_scan_v1";
 
 const ARTIFACT_META = {
   llmsTxt: {
@@ -160,7 +163,7 @@ function renderArtifact() {
     el.unlockCtaBtn.textContent = "Fix Pack Unlocked ✓";
     el.unlockCtaBtn.classList.add("btn-unlocked");
     el.unlockCtaBtn.disabled = true;
-    el.unlockSubNote.textContent = "Demo unlock active — copy or download any file below.";
+    el.unlockSubNote.textContent = "Unlocked — copy or download any file below.";
   } else {
     el.unlockCtaBtn.textContent = "Unlock Full Fix Pack — $19";
     el.unlockCtaBtn.classList.remove("btn-unlocked");
@@ -719,7 +722,38 @@ el.clearCompetitorBtn.addEventListener("click", () => {
   renderVisualInsights();
 });
 
-// Check URL query param ?unlock=success (for post-checkout redirect)
-if (new URLSearchParams(window.location.search).get("unlock") === "success") {
+el.modalCheckoutLink.addEventListener("click", () => {
+  if (!state.result) return;
+  try {
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ result: state.result, competitor: state.competitor })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+});
+
+// Check URL query param ?unlock=success or ?checkout=success (for Polar.sh post-checkout redirect)
+const params = new URLSearchParams(window.location.search);
+if (params.get("unlock") === "success" || params.get("checkout") === "success") {
   state.unlocked = true;
+  try {
+    const saved = sessionStorage.getItem(SESSION_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.result) {
+        state.result = parsed.result;
+        state.competitor = parsed.competitor || null;
+        renderResults(parsed.result);
+        if (parsed.competitor) {
+          state.competitor = parsed.competitor;
+          renderVisualInsights();
+        }
+        showStatus("Payment confirmed — your full Fix Pack is unlocked and ready to copy or download.", "info");
+      }
+    }
+  } catch {
+    // Ignore malformed saved state
+  }
 }

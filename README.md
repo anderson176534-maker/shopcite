@@ -26,13 +26,17 @@ npm start
 - `POST /api/scan` — accepts `{ "url": "..." }`, `{ "mode": "demo", "demoId": "sola-skincare" }`, or `{ "mode": "paste", "storeName": "...", "productTitle": "...", "price": "...", "description": "..." }`
 - `GET /.well-known/mcp.json` — MCP-style tool manifest for agent discovery
 
-## Connecting Global Payments ($19 One-Time)
+## Connecting Global Payments — Polar.sh ($19 One-Time)
 
-If you are based in Pakistan (where direct Stripe and Stripe Managed Payments aren't natively available), use an active **Merchant of Record**:
-1. Create a **$19 one-time** product on **Paddle**, **Polar.sh**, **Dodo Payments**, **Creem**, or **Gumroad**.
-   *(Note: Lemon Squeezy closed new sign-ups on Nov 16, 2026 and shuts down on March 31, 2027.)*
-2. Set the post-purchase redirect URL to `https://your-domain.com/?unlock=success`.
-3. Paste your checkout link into `CHECKOUT_URL` at the top of `public/app.js`.
+ShopCite is pre-wired for **Polar.sh** (Merchant of Record with hosted Checkout Links, tax handling, and global payouts):
+1. Create an account on [polar.sh](https://polar.sh) and add your **$19 one-time** product (`ShopCite Complete Fix Pack`).
+2. Create a **Checkout Link** for that product and set its **Success URL** to:
+   `https://YOUR-SITE.netlify.app/?unlock=success`
+   *(ShopCite saves the buyer's latest scan in `sessionStorage` so their exact Fix Pack reopens unlocked when Polar.sh redirects back.)*
+3. Paste the Checkout Link into `CHECKOUT_URL` at the top of `public/app.js`, commit, and push to GitHub so Netlify auto-deploys.
+4. Confirm your payout details inside Polar.sh (Stripe Connect Express; check current individual/business verification rules for Pakistan).
+
+Legal pages included and linked in the footer: `/terms.html`, `/privacy.html`, and `/refund.html`.
 
 ## Free-Tier Deployment
 
