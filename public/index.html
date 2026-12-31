@@ -181,6 +181,116 @@
             </div>
           </div>
 
+          <!-- Visual Analytics & Graphs -->
+          <div class="analytics-grid" id="analytics-grid">
+            <div class="panel chart-panel">
+              <div class="chart-head">
+                <h3>Readiness by AI Assistant</h3>
+                <div class="chart-legend" id="engine-legend">
+                  <span><i class="dot dot-current"></i>Now</span>
+                  <span><i class="dot dot-comp"></i><span id="legend-comp-label">Benchmark</span></span>
+                  <span><i class="dot dot-fix"></i>After Fix</span>
+                </div>
+              </div>
+              <div class="engine-bars" id="engine-bars"></div>
+            </div>
+
+            <div class="panel chart-panel">
+              <div class="chart-head">
+                <h3>6-Signal Coverage</h3>
+                <div class="chart-legend">
+                  <span><i class="dot dot-current"></i>Now</span>
+                  <span><i class="dot dot-comp"></i>Compare</span>
+                  <span><i class="dot dot-fix"></i>Fixed</span>
+                </div>
+              </div>
+              <div class="radar-wrap" id="radar-wrap" aria-label="6-signal coverage radar chart"></div>
+            </div>
+
+            <div class="panel chart-panel">
+              <div class="chart-head">
+                <h3>Score Uplift by Fix</h3>
+                <span class="chart-sub">Exact points gained per item</span>
+              </div>
+              <div class="waterfall-list" id="waterfall-list"></div>
+            </div>
+          </div>
+
+          <!-- Competitor Benchmark & Live Head-to-Head -->
+          <div class="panel competitor-panel" id="competitor-panel">
+            <div class="competitor-top">
+              <div>
+                <div class="competitor-title-row">
+                  <h3>Competitor Comparison</h3>
+                  <span class="delta-badge" id="competitor-delta-badge">vs. Est. Avg</span>
+                </div>
+                <p class="competitor-sub" id="competitor-sub">
+                  Showing modeled category benchmark. Enter a rival product URL below for a live head-to-head scan.
+                </p>
+              </div>
+              <div class="competitor-controls">
+                <form id="competitor-form" class="competitor-form">
+                  <input
+                    type="text"
+                    id="competitor-url-input"
+                    class="input input-sm"
+                    placeholder="https://competitor.com/products/similar"
+                    aria-label="Competitor product URL"
+                    required
+                  />
+                  <button type="submit" id="compare-submit-btn" class="btn btn-dark btn-sm">
+                    Compare URL
+                  </button>
+                </form>
+                <div class="competitor-quick-actions">
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="compare-preset-btn">
+                    Compare Example Rival
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="clear-competitor-btn">
+                    Reset to Benchmark
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="competitor-status" class="status-banner" role="status" aria-live="polite"></div>
+
+            <div class="rival-strip" id="rival-strip">
+              <div class="rival-stat">
+                <span class="rival-stat-label">Your Store</span>
+                <strong class="rival-stat-score" id="rival-primary-score">0</strong>
+                <small id="rival-primary-name">Your Product</small>
+              </div>
+              <div class="rival-stat rival-stat-comp">
+                <span class="rival-stat-label" id="rival-comp-tag">Category Benchmark</span>
+                <strong class="rival-stat-score" id="rival-comp-score">54</strong>
+                <small id="rival-comp-name">Estimated Average</small>
+              </div>
+              <div class="rival-stat rival-stat-fix">
+                <span class="rival-stat-label">After Fix Pack</span>
+                <strong class="rival-stat-score" id="rival-fix-score">91</strong>
+                <small>Projected Readiness</small>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="matrix-table" aria-label="Signal comparison matrix">
+                <thead>
+                  <tr>
+                    <th>AI Readiness Signal</th>
+                    <th>Your Store</th>
+                    <th id="matrix-comp-col">Category Avg</th>
+                    <th>With Fix Pack</th>
+                    <th>Point Impact</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-tbody"></tbody>
+              </table>
+            </div>
+
+            <p class="competitor-takeaway" id="competitor-takeaway"></p>
+          </div>
+
           <div class="workspace-grid">
             <div class="panel">
               <h3>Readiness Breakdown</h3>
@@ -315,6 +425,9 @@
               </li>
               <li>
                 <strong>Batch &amp; Paste API:</strong> <code>POST /api/scan</code>
+              </li>
+              <li>
+                <strong>Competitor Compare API:</strong> <code>POST /api/compare</code>
               </li>
             </ul>
           </div>

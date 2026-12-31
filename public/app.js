@@ -28,6 +28,7 @@ const ARTIFACT_META = {
 
 const state = {
   result: null,
+  competitor: null,
   activeArtifact: "llmsTxt",
   unlocked: false
 };
@@ -53,6 +54,27 @@ const el = {
   projectionNote: document.getElementById("projection-note"),
   beforeText: document.getElementById("before-text"),
   afterText: document.getElementById("after-text"),
+  legendCompLabel: document.getElementById("legend-comp-label"),
+  engineBars: document.getElementById("engine-bars"),
+  radarWrap: document.getElementById("radar-wrap"),
+  waterfallList: document.getElementById("waterfall-list"),
+  competitorDeltaBadge: document.getElementById("competitor-delta-badge"),
+  competitorSub: document.getElementById("competitor-sub"),
+  competitorForm: document.getElementById("competitor-form"),
+  competitorUrlInput: document.getElementById("competitor-url-input"),
+  compareSubmitBtn: document.getElementById("compare-submit-btn"),
+  comparePresetBtn: document.getElementById("compare-preset-btn"),
+  clearCompetitorBtn: document.getElementById("clear-competitor-btn"),
+  competitorStatus: document.getElementById("competitor-status"),
+  rivalPrimaryScore: document.getElementById("rival-primary-score"),
+  rivalPrimaryName: document.getElementById("rival-primary-name"),
+  rivalCompTag: document.getElementById("rival-comp-tag"),
+  rivalCompScore: document.getElementById("rival-comp-score"),
+  rivalCompName: document.getElementById("rival-comp-name"),
+  rivalFixScore: document.getElementById("rival-fix-score"),
+  matrixCompCol: document.getElementById("matrix-comp-col"),
+  matrixTbody: document.getElementById("matrix-tbody"),
+  competitorTakeaway: document.getElementById("competitor-takeaway"),
   checksList: document.getElementById("checks-list"),
   artifactCaption: document.getElementById("artifact-caption"),
   artifactCode: document.getElementById("artifact-code"),
@@ -147,8 +169,309 @@ function renderArtifact() {
   }
 }
 
+function showCompetitorStatus(message, type = "info") {
+  el.competitorStatus.textContent = message;
+  el.competitorStatus.className = `status-banner show ${type}`;
+}
+
+function clearCompetitorStatus() {
+  el.competitorStatus.textContent = "";
+  el.competitorStatus.className = "status-banner";
+}
+
+function getComparisonBaseline(result) {
+  if (state.competitor) {
+    return {
+      isLiveRival: state.competitor.meta.scanMode === "live",
+      isExampleRival: state.competitor.meta.scanMode !== "live",
+      name: state.competitor.meta.storeName,
+      shortName: state.competitor.meta.storeName,
+      subtitle: state.competitor.meta.productTitle,
+      score: state.competitor.score,
+      checksMap: Object.fromEntries(state.competitor.checks.map((c) => [c.id, c.status])),
+      engineMap: Object.fromEntries(state.competitor.engineScores.map((e) => [e.id, e.current])),
+      radarMap: Object.fromEntries(state.competitor.radarAxes.map((r) => [r.id, r.current]))
+    };
+  }
+
+  const bm = result.benchmark || {
+    categoryAvgScore: 54,
+    label: "Category Benchmark (Est.)",
+    checks: {
+      llms_txt: "fail",
+      product_schema: "pass",
+      faq_schema: "warn",
+      structured_specs: "warn",
+      policy_summary: "pass",
+      meta_basics: "pass"
+    }
+  };
+  const radarMap = Object.fromEntries(result.radarAxes.map((r) => [r.id, r.benchmarkAvg]));
+  const engineMap = {
+    chatgpt: 62,
+    perplexity: 44,
+    google_ai: 66,
+    agents: 38
+  };
+
+  return {
+    isLiveRival: false,
+    isExampleRival: false,
+    name: bm.label,
+    shortName: "Benchmark",
+    subtitle: "Modeled e-commerce average",
+    score: bm.categoryAvgScore,
+    checksMap: bm.checks,
+    engineMap,
+    radarMap
+  };
+}
+
+function renderEngineBars(result, baseline) {
+  el.legendCompLabel.textContent = baseline.isLiveRival || baseline.isExampleRival ? baseline.shortName : "Benchmark";
+  el.engineBars.innerHTML = "";
+  (result.engineScores || []).forEach((engine) => {
+    const compVal = baseline.engineMap[engine.id] ?? 50;
+    const row = document.createElement("div");
+    row.className = "engine-row";
+    row.innerHTML = `
+      <div class="engine-row-head">
+        <span class="engine-label">${escapeHtml(engine.label)}</span>
+        <span class="engine-nums">${engine.current} → ${engine.projected}</span>
+      </div>
+      <div class="bar-stack">
+        <div class="bar-track" title="Your store now: ${engine.current}/100">
+          <div class="bar-fill current" style="width:${engine.current}%"></div>
+        </div>
+        <div class="bar-track" title="${escapeHtml(baseline.shortName)}: ${compVal}/100">
+          <div class="bar-fill comp" style="width:${compVal}%"></div>
+        </div>
+        <div class="bar-track" title="After Fix Pack: ${engine.projected}/100">
+          <div class="bar-fill fix" style="width:${engine.projected}%"></div>
+        </div>
+      </div>
+    `;
+    el.engineBars.appendChild(row);
+  });
+}
+
+function renderRadarChart(result, baseline) {
+  const axes = result.radarAxes || [];
+  if (!axes.length) {
+    el.radarWrap.innerHTML = "";
+    return;
+  }
+
+  const cx = 130;
+  const cy = 114;
+  const maxR = 76;
+  const count = axes.length;
+
+  function point(index, valuePct) {
+    const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
+    const r = (Math.max(0, Math.min(100, valuePct)) / 100) * maxR;
+    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+  }
+
+  function polyPoints(values) {
+    return values
+      .map((val, i) => point(i, val).map((n) => n.toFixed(1)).join(","))
+      .join(" ");
+  }
+
+  const rings = [25, 50, 75, 100]
+    .map(
+      (level) =>
+        `<polygon points="${polyPoints(axes.map(() => level))}" fill="none" stroke="#e3ded3" stroke-width="1" />`
+    )
+    .join("");
+
+  const spokes = axes
+    .map((_, i) => {
+      const [x, y] = point(i, 100);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e3ded3" stroke-width="1" />`;
+    })
+    .join("");
+
+  const fixedPoly = polyPoints(axes.map((a) => a.projected));
+  const compPoly = polyPoints(axes.map((a) => baseline.radarMap[a.id] ?? a.benchmarkAvg));
+  const currentPoly = polyPoints(axes.map((a) => a.current));
+
+  const labels = axes
+    .map((a, i) => {
+      const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
+      const lr = maxR + 20;
+      const x = cx + Math.cos(angle) * lr;
+      const y = cy + Math.sin(angle) * lr;
+      const cos = Math.cos(angle);
+      const anchor = cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle";
+      const dy = Math.sin(angle) < -0.5 ? "-2" : Math.sin(angle) > 0.5 ? "10" : "3";
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" dy="${dy}" text-anchor="${anchor}" class="radar-axis-label">${escapeHtml(a.label)}</text>`;
+    })
+    .join("");
+
+  const dots = axes
+    .map((a, i) => {
+      const [x, y] = point(i, a.current);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#b84a24" />`;
+    })
+    .join("");
+
+  el.radarWrap.innerHTML = `
+    <svg class="radar-svg" viewBox="-46 -10 352 248" role="img" aria-label="6-signal readiness radar">
+      ${rings}
+      ${spokes}
+      <polygon points="${fixedPoly}" fill="rgba(19,111,79,0.10)" stroke="#136f4f" stroke-width="1.6" />
+      <polygon points="${compPoly}" fill="rgba(100,116,139,0.08)" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 3" />
+      <polygon points="${currentPoly}" fill="rgba(184,74,36,0.22)" stroke="#b84a24" stroke-width="2" />
+      ${dots}
+      ${labels}
+    </svg>
+  `;
+}
+
+function renderWaterfall(result) {
+  el.waterfallList.innerHTML = "";
+
+  const startRow = document.createElement("div");
+  startRow.className = "wf-row";
+  startRow.innerHTML = `
+    <span class="wf-label">Current</span>
+    <div class="wf-track">
+      <div class="wf-bar base" style="left:0%;width:${result.score}%"></div>
+    </div>
+    <span class="wf-val">${result.score}</span>
+  `;
+  el.waterfallList.appendChild(startRow);
+
+  (result.fixImpact || []).forEach((step) => {
+    if (step.gain <= 0) return;
+    const row = document.createElement("div");
+    row.className = "wf-row";
+    row.innerHTML = `
+      <span class="wf-label" title="${escapeHtml(step.label)}">${escapeHtml(step.label)}</span>
+      <div class="wf-track">
+        <div class="wf-bar gain" style="left:${step.from}%;width:${Math.max(step.gain, 2)}%"></div>
+      </div>
+      <span class="wf-val gain">+${step.gain}</span>
+    `;
+    el.waterfallList.appendChild(row);
+  });
+
+  const endRow = document.createElement("div");
+  endRow.className = "wf-row";
+  endRow.innerHTML = `
+    <span class="wf-label"><strong>After Fix</strong></span>
+    <div class="wf-track">
+      <div class="wf-bar total" style="left:0%;width:${result.projectedScore}%"></div>
+    </div>
+    <span class="wf-val"><strong>${result.projectedScore}</strong></span>
+  `;
+  el.waterfallList.appendChild(endRow);
+}
+
+function renderCompetitorPanel(result, baseline) {
+  const delta = result.score - baseline.score;
+  const deltaAbs = Math.abs(delta);
+
+  if (baseline.isLiveRival) {
+    el.competitorSub.textContent = `Live head-to-head scan comparing your store against ${baseline.name} (${state.competitor.meta.url}).`;
+    el.rivalCompTag.textContent = "Live Competitor";
+    el.matrixCompCol.textContent = baseline.shortName;
+  } else if (baseline.isExampleRival) {
+    el.competitorSub.textContent = `Comparing against example category rival ${baseline.name}. Paste any real URL above for a live scan.`;
+    el.rivalCompTag.textContent = "Example Rival";
+    el.matrixCompCol.textContent = baseline.shortName;
+  } else {
+    el.competitorSub.textContent =
+      result.benchmark?.note ||
+      "Showing modeled category benchmark. Enter a rival product URL above for a live head-to-head scan.";
+    el.rivalCompTag.textContent = "Est. Benchmark";
+    el.matrixCompCol.textContent = "Category Avg";
+  }
+
+  if (delta < 0) {
+    el.competitorDeltaBadge.textContent = `${deltaAbs} pts behind`;
+    el.competitorDeltaBadge.className = "delta-badge behind";
+  } else if (delta > 0) {
+    el.competitorDeltaBadge.textContent = `+${deltaAbs} pts ahead`;
+    el.competitorDeltaBadge.className = "delta-badge ahead";
+  } else {
+    el.competitorDeltaBadge.textContent = "Tied score";
+    el.competitorDeltaBadge.className = "delta-badge";
+  }
+
+  el.rivalPrimaryScore.textContent = result.score;
+  el.rivalPrimaryName.textContent = result.meta.storeName;
+  el.rivalCompScore.textContent = baseline.score;
+  el.rivalCompName.textContent = baseline.subtitle;
+  el.rivalFixScore.textContent = result.projectedScore;
+
+  // Toggle quick buttons
+  const hasPreset = Boolean(result.presetCompetitor);
+  el.comparePresetBtn.classList.toggle("hidden", !hasPreset || Boolean(state.competitor));
+  if (hasPreset) {
+    el.comparePresetBtn.textContent = `Compare Example Rival (${result.presetCompetitor.meta.storeName})`;
+  }
+  el.clearCompetitorBtn.classList.toggle("hidden", !state.competitor);
+
+  // Build matrix rows
+  el.matrixTbody.innerHTML = "";
+  const rivalAdvantages = [];
+  result.checks.forEach((check) => {
+    const rivalStatus = baseline.checksMap[check.id] || "warn";
+    const gain =
+      check.status === "pass"
+        ? "0 pts"
+        : check.status === "warn"
+          ? `+${check.weight - Math.round(check.weight * 0.45)} pts`
+          : `+${check.weight} pts`;
+
+    const rank = { fail: 0, warn: 1, pass: 2 };
+    if (rank[rivalStatus] > rank[check.status]) {
+      rivalAdvantages.push(check.label);
+    }
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="matrix-signal-name">${escapeHtml(check.label)}</td>
+      <td><span class="check-badge ${check.status}">${check.status}</span></td>
+      <td><span class="check-badge ${rivalStatus}">${rivalStatus}</span></td>
+      <td><span class="check-badge pass">pass</span></td>
+      <td class="matrix-impact">${gain}</td>
+    `;
+    el.matrixTbody.appendChild(tr);
+  });
+
+  if (rivalAdvantages.length > 0) {
+    const projectedDelta = result.projectedScore - baseline.score;
+    const outcomeText =
+      projectedDelta > 0
+        ? `ahead by +${projectedDelta} pts`
+        : projectedDelta === 0
+          ? `tying ${baseline.shortName}`
+          : `cutting the gap from ${deltaAbs} pts down to ${Math.abs(projectedDelta)} pts`;
+    el.competitorTakeaway.textContent = `Why ${baseline.shortName} scores higher: stronger ${rivalAdvantages
+      .slice(0, 2)
+      .join(" and ")}. Installing the ShopCite Fix Pack moves you to ${result.projectedScore}/100 — ${outcomeText}.`;
+  } else {
+    el.competitorTakeaway.textContent = `You match or lead ${baseline.shortName} on every tracked signal. Installing the Fix Pack pushes your store to ${result.projectedScore}/100 for stronger AI citation share.`;
+  }
+}
+
+function renderVisualInsights() {
+  if (!state.result) return;
+  const baseline = getComparisonBaseline(state.result);
+  renderEngineBars(state.result, baseline);
+  renderRadarChart(state.result, baseline);
+  renderWaterfall(state.result);
+  renderCompetitorPanel(state.result, baseline);
+}
+
 function renderResults(result) {
   state.result = result;
+  state.competitor = null;
+  clearCompetitorStatus();
 
   el.scoreValue.innerHTML = `${result.score}<span>/100</span>`;
   el.scoreGrade.textContent = result.grade;
@@ -184,6 +507,7 @@ function renderResults(result) {
   });
 
   el.resultsSection.classList.add("visible");
+  renderVisualInsights();
   renderArtifact();
   el.resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -338,6 +662,61 @@ el.modalDemoUnlockBtn.addEventListener("click", () => {
 el.modalCloseBtn.addEventListener("click", closeUnlockModal);
 el.modal.addEventListener("click", (e) => {
   if (e.target === el.modal) closeUnlockModal();
+});
+
+// Competitor Comparison Listeners
+el.competitorForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const competitorUrl = el.competitorUrlInput.value.trim();
+  if (!competitorUrl || !state.result) return;
+
+  const prevLabel = el.compareSubmitBtn.textContent;
+  el.compareSubmitBtn.disabled = true;
+  el.compareSubmitBtn.textContent = "Scanning...";
+  clearCompetitorStatus();
+
+  try {
+    const res = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: competitorUrl })
+    });
+    const rawText = await res.text();
+    let data = {};
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      data = { error: `Server returned HTTP ${res.status}. Could not scan competitor URL.` };
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `Competitor scan failed (HTTP ${res.status}).`);
+    }
+    state.competitor = data;
+    renderVisualInsights();
+    showCompetitorStatus(`Compared against ${data.meta.storeName} (${data.score}/100).`, "info");
+  } catch (err) {
+    showCompetitorStatus(err.message || "Could not scan competitor URL.", "error");
+  } finally {
+    el.compareSubmitBtn.disabled = false;
+    el.compareSubmitBtn.textContent = prevLabel;
+  }
+});
+
+el.comparePresetBtn.addEventListener("click", () => {
+  if (!state.result?.presetCompetitor) return;
+  state.competitor = state.result.presetCompetitor;
+  renderVisualInsights();
+  showCompetitorStatus(
+    `Loaded example rival ${state.competitor.meta.storeName} (${state.competitor.score}/100).`,
+    "info"
+  );
+});
+
+el.clearCompetitorBtn.addEventListener("click", () => {
+  state.competitor = null;
+  el.competitorUrlInput.value = "";
+  clearCompetitorStatus();
+  renderVisualInsights();
 });
 
 // Check URL query param ?unlock=success (for post-checkout redirect)
